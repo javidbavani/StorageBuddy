@@ -1,4 +1,9 @@
-# StorageBuddy
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo.svg" alt="StorageBuddy" width="420">
+  </picture>
+</p>
 
 A small, portable disk space analyzer, uninstaller and cleanup tool for Windows 10 and 11.
 
