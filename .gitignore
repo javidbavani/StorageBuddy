@@ -1,0 +1,11 @@
+# build output (the exe is attached to GitHub releases instead)
+dist/
+*.exe
+*.pdb
+
+# editor and OS files
+.vs/
+.vscode/
+*.user
+Thumbs.db
+desktop.ini
