@@ -72,6 +72,10 @@ namespace StorageBuddy
         bool _showFiles;
         readonly CheckBox _showFilesBox;
         readonly ToolStripItem _miOpen, _miOpenWith, _miOpenSep, _miOpenExplorer;
+        readonly ToolStripMenuItem _miQuickLook;
+        Control _menuSource;
+        QuickLookWindow _ql;
+        Control _qlSource;
 
         public AnalyzerTab()
         {
@@ -123,6 +127,8 @@ namespace StorageBuddy
             _miOpen = _menu.Items.Add("Open", null, delegate { Util.OpenFile(_menuPath); });
             ((ToolStripMenuItem)_miOpen).Font = new Font(_menu.Font, FontStyle.Bold);
             _miOpenWith = _menu.Items.Add("Open with...", null, delegate { Util.OpenWith(FindForm(), _menuPath); });
+            _miQuickLook = new ToolStripMenuItem("Quick look", null, delegate { if (_menuSource != null) ToggleQuickLook(_menuSource); }) { ShortcutKeyDisplayString = "Space" };
+            _menu.Items.Add(_miQuickLook);
             _miOpenSep = new ToolStripSeparator();
             _menu.Items.Add(_miOpenSep);
             _miOpenExplorer = _menu.Items.Add("Open in Explorer", null, delegate { Util.OpenInExplorer(_menuPath, false); });
@@ -155,8 +161,10 @@ namespace StorageBuddy
                 _tree.SelectedNode = e.Node;
                 ShowMenu(_tree, e.Location, d.FullPath, false, new List<DelTarget> { FromNode(d) });
             };
+            _tree.AfterSelect += delegate { UpdateQuickLook(_tree); };
             _tree.KeyDown += (s, e) =>
             {
+                if (QuickLookKey(_tree, e)) return;
                 if (e.KeyCode != Keys.Delete || _tree.SelectedNode == null) return;
                 var d = _tree.SelectedNode.Tag as DirNode;
                 if (d == null || d.IsVirtualRoot) return;
@@ -203,8 +211,10 @@ namespace StorageBuddy
                 _contents.Invalidate();
             };
             _contents.DoubleClick += delegate { DrillSelected(); };
+            _contents.SelectedIndexChanged += delegate { UpdateQuickLook(_contents); };
             _contents.KeyDown += (s, e) =>
             {
+                if (QuickLookKey(_contents, e)) return;
                 if (e.KeyCode == Keys.Enter) DrillSelected();
                 else if (e.KeyCode == Keys.Back && _current != null && _current.Parent != null) Navigate(_current.Parent, true);
                 else if (e.KeyCode == Keys.Delete) { e.Handled = true; DeleteTargets(ContentsTargets(), e.Shift); }
@@ -246,8 +256,10 @@ namespace StorageBuddy
                 if (e.Button != MouseButtons.Right || _files.SelectedItems.Count == 0) return;
                 ShowMenu(_files, e.Location, ((FileEntry)_files.SelectedItems[0].Tag).Path, true, FileTargets());
             };
+            _files.SelectedIndexChanged += delegate { UpdateQuickLook(_files); };
             _files.KeyDown += (s, e) =>
             {
+                if (QuickLookKey(_files, e)) return;
                 if (e.KeyCode == Keys.Enter && _files.SelectedItems.Count > 0) { e.Handled = true; Util.OpenFile(((FileEntry)_files.SelectedItems[0].Tag).Path); return; }
                 if (e.KeyCode != Keys.Delete) return;
                 e.Handled = true;
@@ -299,6 +311,8 @@ namespace StorageBuddy
 
             _timer = new System.Windows.Forms.Timer { Interval = 200 };
             _timer.Tick += OnTick;
+
+            VisibleChanged += delegate { if (!Visible) CloseQuickLook(); };
         }
 
         // ------------------------------------------------------------------ targets
@@ -717,7 +731,118 @@ namespace StorageBuddy
             if (r == null) return;
             if (r.Kind == 1 && r.Path != null) SetShowFiles(!_showFiles);
             else if (r.Kind == 3) Util.OpenFile(r.Path);
-            else if (r.Node != null && r.Node.Children != null) Navigate(r.Node, true);
+            else if (r.Node != null && r.Node.CanOpen) Navigate(r.Node, true);
+        }
+
+        // ------------------------------------------------------------------ quick look (Space)
+
+        bool QuickLookOpen { get { return _ql != null && !_ql.IsDisposed; } }
+
+        /// <summary>Space toggles the preview, Esc closes it. Returns true when the key was used.</summary>
+        bool QuickLookKey(Control source, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Space && !e.Control && !e.Alt)
+            {
+                e.Handled = e.SuppressKeyPress = true;
+                ToggleQuickLook(source);
+                return true;
+            }
+            if (e.KeyCode == Keys.Escape && QuickLookOpen)
+            {
+                e.Handled = e.SuppressKeyPress = true;
+                CloseQuickLook();
+                return true;
+            }
+            return false;
+        }
+
+        void ToggleQuickLook(Control source)
+        {
+            if (QuickLookOpen && _qlSource == source) { CloseQuickLook(); return; }
+            var item = QuickLookItemFor(source);
+            if (item == null) return;
+            CloseQuickLook();
+            var form = FindForm();
+            if (form == null) return;
+            _qlSource = source;
+            var ql = new QuickLookWindow(form) { FocusReturn = source };
+            ql.NavigateRequested += delta => MoveSelection(_qlSource, delta);
+            ql.FormClosed += delegate
+            {
+                if (_ql != ql) return;
+                _ql = null;
+                var f = FindForm();
+                if (f != null && !f.IsDisposed && !Disposing && source.CanFocus) { f.Activate(); source.Focus(); }
+            };
+            _ql = ql;
+            ql.ShowItem(item);
+        }
+
+        void CloseQuickLook()
+        {
+            if (!QuickLookOpen) return;
+            _ql.Close();
+            _ql = null;
+        }
+
+        void UpdateQuickLook(Control source)
+        {
+            if (QuickLookOpen && source == _qlSource) _ql.ShowItem(QuickLookItemFor(source));
+        }
+
+        /// <summary>The file or folder selected in a list or the tree; null for summary rows.</summary>
+        QuickLookItem QuickLookItemFor(Control source)
+        {
+            if (source == _contents)
+            {
+                var r = SelectedRow();
+                if (r == null) return null;
+                if (r.Kind == 3 && r.Path != null) return new QuickLookItem { Path = r.Path, Size = r.Size, Modified = r.Modified };
+                if (r.Kind == 0 && r.Node != null && !r.Node.IsVirtualRoot) return FolderItem(r.Node);
+                return null;
+            }
+            if (source == _files)
+            {
+                if (_files.SelectedItems.Count == 0) return null;
+                var f = _files.SelectedItems[0].Tag as FileEntry;
+                return f == null ? null : new QuickLookItem { Path = f.Path, Size = f.Size, Modified = f.Modified };
+            }
+            if (source == _tree)
+            {
+                var d = _tree.SelectedNode != null ? _tree.SelectedNode.Tag as DirNode : null;
+                return d == null || d.IsVirtualRoot ? null : FolderItem(d);
+            }
+            return null;
+        }
+
+        static QuickLookItem FolderItem(DirNode d)
+        {
+            return new QuickLookItem { Path = d.FullPath, Folder = d, Size = d.Size, Modified = d.Modified };
+        }
+
+        /// <summary>Up/Down pressed in the preview window: move the selection in the list it belongs to.</summary>
+        void MoveSelection(Control source, int delta)
+        {
+            var lv = source as ListView;
+            if (lv != null)
+            {
+                int count = lv.VirtualMode ? lv.VirtualListSize : lv.Items.Count;
+                if (count == 0) return;
+                int i = lv.SelectedIndices.Count > 0 ? lv.SelectedIndices[0] : -1;
+                int j = Math.Max(0, Math.Min(count - 1, i + delta));
+                if (j == i) return;
+                lv.SelectedIndices.Clear();
+                lv.SelectedIndices.Add(j);
+                lv.FocusedItem = lv.Items[j];
+                lv.EnsureVisible(j);
+                return;
+            }
+            var tv = source as TreeView;
+            if (tv != null && tv.SelectedNode != null)
+            {
+                var n = delta > 0 ? tv.SelectedNode.NextVisibleNode : tv.SelectedNode.PrevVisibleNode;
+                if (n != null) tv.SelectedNode = n;
+            }
         }
 
         // ------------------------------------------------------------------ delete
@@ -727,6 +852,8 @@ namespace StorageBuddy
             _menuPath = path;
             _miOpen.Visible = _miOpenWith.Visible = _miOpenSep.Visible = isFile;
             _miOpenExplorer.Visible = !isFile;
+            _menuSource = c == _treemap ? null : c;
+            _miQuickLook.Visible = _menuSource != null && QuickLookItemFor(_menuSource) != null;
             _menuTargets = targets;
             _miDelete.Enabled = _miDeletePerm.Enabled = targets.Count > 0 && !Busy;
             _menu.Show(c, at);
@@ -774,6 +901,7 @@ namespace StorageBuddy
         void DeleteTargets(List<DelTarget> picked, bool permanent)
         {
             if (picked == null || picked.Count == 0 || Busy || _result == null) return;
+            CloseQuickLook(); // a preview can hold the file open
 
             // a folder and something inside it: the folder covers both
             var targets = picked.Where(t => !picked.Any(o => o != t && o.IsDir && IsUnder(t.Path, o.Path))).ToList();

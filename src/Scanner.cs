@@ -35,6 +35,10 @@ namespace StorageBuddy
 
         public bool IsScanRoot { get { return RootPath != null && !IsVirtualRoot; } }
 
+        /// <summary>Can be opened in the analyzer: anything scanned, also folders with only files (no sub-folders) or nothing at all.
+        /// Links weren't followed and denied folders couldn't be listed, so there's nothing to show for those.</summary>
+        public bool CanOpen { get { return !IsLink && !Denied; } }
+
         public string DisplayName
         {
             get { return RootPath != null && !IsVirtualRoot ? RootPath : Name; }

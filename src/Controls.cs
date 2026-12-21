@@ -298,7 +298,7 @@ namespace StorageBuddy
             Margin = new Padding(0, 0, Util.S(14), Util.S(14));
             BackColor = Theme.Surface;
 
-            _analyze = Theme.MakeButton("Analyze", false);
+            _analyze = Theme.MakeButton("Analyze " + d.Root.TrimEnd('\\'), true);
             Controls.Add(_analyze);
             _analyze.Click += delegate { if (AnalyzeClicked != null) AnalyzeClicked(Drive); };
             Layout += delegate

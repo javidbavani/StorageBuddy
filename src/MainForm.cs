@@ -12,6 +12,7 @@ namespace StorageBuddy
         readonly PageView _tabs;
         readonly Panel _overviewPage;
         readonly Button _themeBtn;
+        readonly Button _allBtn;
         const int TabOverview = 0, TabAnalyzer = 1, TabApps = 2, TabHogs = 3, TabClean = 4;
         readonly FlowLayoutPanel _cards;
         readonly Label _overviewSummary;
@@ -38,7 +39,9 @@ namespace StorageBuddy
             var head = new Panel { Dock = DockStyle.Top, Height = Util.S(92), BackColor = Theme.Window, Padding = new Padding(Util.S(20), Util.S(14), Util.S(20), 0) };
             var title = new Label { Text = "Drives", AutoSize = true, Font = new Font(Font.FontFamily, 16f, FontStyle.Bold), ForeColor = Theme.TextPrimary, Location = new Point(Util.S(18), Util.S(12)) };
             _overviewSummary = new Label { AutoSize = true, ForeColor = Theme.TextSecondary, Location = new Point(Util.S(20), Util.S(50)), Text = "Loading drives..." };
-            var allBtn = Theme.MakeButton("Analyze all drives", true);
+            // secondary on purpose: analyzing one drive (the button on each card) is the normal case
+            var allBtn = _allBtn = Theme.MakeButton("Analyze all drives", false);
+            allBtn.Visible = false;
             var refreshBtn = Theme.MakeButton("Refresh", false);
             var btns = new FlowLayoutPanel { AutoSize = true, Anchor = AnchorStyles.Top | AnchorStyles.Right, BackColor = Theme.Window, WrapContents = false };
             btns.Controls.Add(refreshBtn);
@@ -150,6 +153,9 @@ namespace StorageBuddy
                 _cards.Controls.Add(card);
             }
             _cards.ResumeLayout();
+
+            _allBtn.Text = "Analyze all " + drives.Count + " drives";
+            _allBtn.Visible = drives.Count > 1;
 
             long total = drives.Sum(d => d.Total), used = drives.Sum(d => d.Used);
             _overviewSummary.Text = drives.Count + (drives.Count == 1 ? " drive" : " drives") + "   ·   "

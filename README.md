@@ -29,6 +29,7 @@ Scans a drive, all drives or any folder (a full C: drive takes a few seconds).
 - Every entry has its normal Windows icon, so you can tell folders, programs, PDFs, images and so on apart at a glance.
 - Files sitting directly in a folder are grouped into one row. Double-click it, or tick "List individual files", to see each file.
 - Double-click a file to open it. Right-click gives you Open, Open with, Show in Explorer and Copy path.
+- **Quick look:** select a file or folder and press Space to preview it, like Quick Look on macOS. Arrow keys move through the list while the preview follows; Space or Esc closes it. PDFs, Office files and anything else Explorer's preview pane can show open with the same Windows previewers, images and text/code files in a built-in viewer, folders show what's largest inside, and other files show their thumbnail.
 - Del moves the selection to the Recycle Bin, Shift+Del deletes it permanently. Both ask first. Windows folders, drive roots and your main user folders can't be deleted.
 - On a drive root it also shows how much space the scan couldn't see (system files, restricted folders, restore points).
 

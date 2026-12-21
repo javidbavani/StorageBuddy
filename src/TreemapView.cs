@@ -270,7 +270,7 @@ namespace StorageBuddy
             if (c == null || e.Button != MouseButtons.Left) return;
             // drill into the top-level folder that contains the clicked cell
             DirNode target = c.Depth == 1 ? c.Owner : c.Node;
-            if (target != null && target.Children != null && NodeActivated != null) NodeActivated(target);
+            if (target != null && target.CanOpen && NodeActivated != null) NodeActivated(target);
         }
 
         protected override void Dispose(bool disposing)
