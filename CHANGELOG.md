@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 - Quick look: press Space on a file or folder in the Analyzer to preview it (PDF, Office, images, text and code, folders). Arrow keys move through the list while it's open.
 - Overview: each drive's own Analyze button is now the main action; "Analyze all drives" is secondary and hidden on PCs with one drive.
 - Fixed: double-clicking (or pressing Enter on) a folder that holds only files and no sub-folders didn't open it. Same in the treemap.

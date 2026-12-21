@@ -7,9 +7,9 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("StorageBuddy")]
 [assembly: AssemblyDescription("Disk space analyzer and safe cleanup tool")]
 [assembly: AssemblyProduct("StorageBuddy")]
-[assembly: AssemblyVersion("0.7.0.0")]
-[assembly: AssemblyFileVersion("0.7.0.0")]
-[assembly: AssemblyInformationalVersion("0.7.0")]
+[assembly: AssemblyVersion("0.8.0.0")]
+[assembly: AssemblyFileVersion("0.8.0.0")]
+[assembly: AssemblyInformationalVersion("0.8.0")]
 
 namespace StorageBuddy
 {

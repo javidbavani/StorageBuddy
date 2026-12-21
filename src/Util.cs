@@ -41,7 +41,7 @@ namespace StorageBuddy
         }
 
         static bool? _admin;
-        public const string Version = "0.7.0";
+        public const string Version = "0.8.0";
 
         public static bool IsAdmin
         {
