@@ -1,4 +1,4 @@
-# Builds dist\StorageBuddy.exe using the C# compiler that ships with Windows (.NET Framework 4.x).
+# Builds dist\StorageBuddy-<version>-win-portable.exe using the C# compiler that ships with Windows (.NET Framework 4.x).
 # No SDK or downloads needed. The resulting exe is portable: copy it anywhere and run it.
 param([string]$Out = '')
 $ErrorActionPreference = 'Stop'
@@ -54,7 +54,11 @@ if (-not (Test-Path $ico)) {
 }
 
 $files = Get-ChildItem $src -Filter *.cs | ForEach-Object { $_.FullName }
-$exe = if ($Out) { $Out } else { Join-Path $dist 'StorageBuddy.exe' }
+# the version comes from src\Program.cs (AssemblyInformationalVersion), so the file name always matches the exe's version
+$ver = [regex]::Match((Get-Content (Join-Path $src 'Program.cs') -Raw), 'AssemblyInformationalVersion\("([^"]+)"\)').Groups[1].Value
+if (-not $ver) { throw 'Version not found in src\Program.cs' }
+# one AnyCPU exe: runs on 64-bit, 32-bit and ARM Windows, so no architecture in the name
+$exe = if ($Out) { $Out } else { Join-Path $dist "StorageBuddy-$ver-win-portable.exe" }
 $cscArgs = @(
     '/nologo', '/target:winexe', '/optimize+', '/platform:anycpu', '/codepage:65001',
     "/out:$exe",

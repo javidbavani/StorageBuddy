@@ -11,11 +11,11 @@ It's a single .exe of about 220 KB. There's nothing to install: it runs on the .
 
 ## Download
 
-Grab `StorageBuddy.exe` from the [Releases](../../releases) page and run it.
+Grab `StorageBuddy-<version>-win-portable.exe` from the [Releases](../../releases) page and run it. The same file works on 64-bit (Intel and AMD), 32-bit and ARM versions of Windows.
 
 ## Build it yourself
 
-Run `build.cmd`. It uses the C# compiler that ships with Windows, so you don't need Visual Studio, an SDK or any downloads. The result goes to `dist\StorageBuddy.exe`.
+Run `build.cmd`. It uses the C# compiler that ships with Windows, so you don't need Visual Studio, an SDK or any downloads. The result goes to `dist\StorageBuddy-<version>-win-portable.exe`.
 
 ## What it does
 
